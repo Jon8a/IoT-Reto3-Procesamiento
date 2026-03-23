@@ -1,0 +1,99 @@
+version: "3.8"
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # Concentrador: recibe, valida y agrega datos de las turbinas
+  # ---------------------------------------------------------------------------
+  concentrator:
+    build: ./concentrator
+    container_name: concentrator
+    ports:
+      - "8000:8000"
+    environment:
+      - API_KEY=secreto123
+      - INFLUX_URL=http://influxdb:8086
+      - INFLUX_TOKEN=mi_token_secreto
+      - INFLUX_ORG=deusto
+      - INFLUX_BUCKET_RAW=wind_raw
+    depends_on:
+      influxdb:
+        condition: service_healthy
+    networks:
+      - wind_farm
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # Generador: una sola imagen, 10 instancias con --scale
+  # Cada instancia se autoidentifica por su hostname
+  # ---------------------------------------------------------------------------
+  generator:
+    build: ./generator
+    environment:
+      - CONCENTRATOR_URL=http://concentrator:8000
+      - API_KEY=secreto123
+      - INTERVAL_S=5
+    depends_on:
+      - concentrator
+    networks:
+      - wind_farm
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # InfluxDB: base de datos de series temporales
+  # ---------------------------------------------------------------------------
+  influxdb:
+    image: influxdb:2.7
+    container_name: influxdb
+    ports:
+      - "8086:8086"
+    environment:
+      - DOCKER_INFLUXDB_INIT_MODE=setup
+      - DOCKER_INFLUXDB_INIT_USERNAME=admin
+      - DOCKER_INFLUXDB_INIT_PASSWORD=secreto123
+      - DOCKER_INFLUXDB_INIT_ORG=deusto
+      - DOCKER_INFLUXDB_INIT_BUCKET=wind_raw
+      - DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=mi_token_secreto
+    volumes:
+      - influx_data:/var/lib/influxdb2
+    networks:
+      - wind_farm
+    healthcheck:
+      test: ["CMD", "influx", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # Grafana: visualización de datos
+  # ---------------------------------------------------------------------------
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=secreto123
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning
+    depends_on:
+      - influxdb
+    networks:
+      - wind_farm
+    restart: unless-stopped
+
+# ---------------------------------------------------------------------------
+# Red interna: los servicios se comunican entre sí pero no están expuestos
+# Solo Grafana (:3000) y el concentrador (:8000) son accesibles desde fuera
+# ---------------------------------------------------------------------------
+networks:
+  wind_farm:
+    driver: bridge
+
+volumes:
+  influx_data:
+  grafana_data:

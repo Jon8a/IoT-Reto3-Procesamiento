@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: "Parque Eólico"
+    orgId: 1
+    folder: "Parque Eólico"
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 10
+    options:
+      path: /etc/grafana/provisioning/dashboards

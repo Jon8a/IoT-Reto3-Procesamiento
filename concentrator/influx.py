@@ -65,14 +65,17 @@ def guardar_agregado(data: dict) -> None:
     write_api.write(bucket=BUCKET_AGG, record=point)
 
 
-def obtener_agregados_minutales() -> list:
+def obtener_agregados_minutales(minutos: int = 30) -> list:
     """
-    Calcula agregados minutales de los últimos 30 minutos directamente
+    Calcula agregados minutales de los últimos N minutos directamente
     desde wind_raw, agrupando por ventanas de 1 minuto.
+    Se descarta el minuto actual incompleto para tener medias exactas.
+    Devuelve los datos agrupados por minuto.
     """
     query = f'''
+        import "date"
         from(bucket: "{BUCKET_RAW}")
-          |> range(start: -30m)
+          |> range(start: -{minutos}m, stop: date.truncate(t: now(), unit: 1m))
           |> filter(fn: (r) => r._measurement == "turbine_reading")
           |> filter(fn: (r) => r._field == "power_kw")
           |> filter(fn: (r) => r.is_faulty == "false")
@@ -80,12 +83,24 @@ def obtener_agregados_minutales() -> list:
           |> yield(name: "media_por_minuto")
     '''
     tables = query_api.query(query)
-    resultados = []
+    
+    agrupado = {}
     for table in tables:
         for record in table.records:
-            resultados.append({
-                "timestamp":    record.get_time(),
-                "generator_id": record.values.get("generator_id"),
-                "avg_power_kw": round(record.get_value(), 2),
-            })
+            # Manejamos el timestamp como string ISO para que pydantic/fastapi lo serialice bien
+            ts = record.get_time().isoformat()
+            if ts not in agrupado:
+                agrupado[ts] = {}
+            
+            gen_id = str(int(record.values.get("generator_id")))
+            agrupado[ts][gen_id] = round(record.get_value(), 2)
+
+    # Convertimos el diccionario a la lista agrupada y ordenada
+    resultados = []
+    for ts in sorted(agrupado.keys()):
+        resultados.append({
+            "timestamp": ts,
+            "turbinas": agrupado[ts]
+        })
+        
     return resultados

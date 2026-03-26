@@ -10,11 +10,37 @@ from datetime import datetime, timezone
 # Docker asigna hostnames tipo "parque-eolico-generator-3"
 # ---------------------------------------------------------------------------
 hostname = socket.gethostname()
+generator_id = 1
+
 try:
-    generator_id = int(hostname.split("-")[-1])
-except ValueError:
-    # Fallback por si el hostname tiene un formato inesperado
-    generator_id = abs(hash(hostname)) % 10 + 1
+    import re
+    # Resolvemos la IP real del contenedor dentro de la red Docker
+    ip = socket.gethostbyname(hostname)
+    
+    # 1. Intentamos leer el nombre asignado por Docker Compose usando DNS inverso
+    info_dns = socket.gethostbyaddr(ip)
+    nombres = [info_dns[0]] + info_dns[1]
+    
+    match = None
+    for n in nombres:
+        match = re.search(r'(-|_)generator(-|_)(\d+)', n) or re.search(r'generator-(\d+)', n)
+        if match:
+            # Capturamos el último grupo (el número)
+            generator_id = int(match.groups()[-1])
+            break
+            
+    if not match:
+        # 2. Fallback infalible matemático: El último octeto de la IP
+        # Las 10 réplicas tendrán IPs secuenciales (.5, .6, ..., .14).
+        # El módulo 10 garantiza que tengamos exactamente los números 0..9 sin colisiones.
+        last_octet = int(ip.split(".")[-1])
+        generator_id = last_octet % 10
+        if generator_id == 0:
+            generator_id = 10
+
+except Exception:
+    # 3. Fallback de emergencia si todo falla, que al menos asigne el 1.
+    generator_id = 1
 
 # ---------------------------------------------------------------------------
 # Parámetros únicos por turbina usando la seed

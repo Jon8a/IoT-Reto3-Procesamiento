@@ -25,7 +25,7 @@
       "fieldConfig": {
         "defaults": {
           "mappings": [],
-          "max": 22000,
+          "max": 10000,
           "min": 0,
           "thresholds": {
             "mode": "absolute",
@@ -36,11 +36,11 @@
               },
               {
                 "color": "yellow",
-                "value": 8000
+                "value": 3000
               },
               {
                 "color": "green",
-                "value": 15000
+                "value": 7000
               }
             ]
           },
@@ -575,6 +575,6 @@
   "timezone": "browser",
   "title": "Parque Eólico - Dashboard",
   "uid": "parque-eolico",
-  "version": 1,
+  "version": 2,
   "weekStart": ""
 }

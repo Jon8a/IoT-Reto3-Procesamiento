@@ -1,6 +1,6 @@
 import os
 import asyncio
-from fastapi import FastAPI, HTTPException, Depends, Header
+from fastapi import FastAPI, HTTPException, Depends, Header, Query
 from pydantic import ValidationError
 from datetime import datetime, timezone
 from typing import Optional
@@ -147,11 +147,11 @@ def estado_actual():
     }
 
 
-@app.get("/metrics/park/minute")
-def agregados_minutales():
-    """Devuelve la media de potencia por turbina agrupada por minuto (últimos 30 min)."""
+@app.get("/metrics/park/minute", dependencies=[Depends(verificar_api_key)])
+def agregados_minutales(minutos: int = Query(30, description="Número de minutos hacia atrás a consultar", ge=1)):
+    """Devuelve la media de potencia por turbina agrupada por minuto (por defecto últimos 30 min)."""
     try:
-        datos = influx.obtener_agregados_minutales()
+        datos = influx.obtener_agregados_minutales(minutos)
         return {"agregados": datos}
     except Exception as e:
         raise HTTPException(500, detail=f"Error al consultar InfluxDB: {e}")

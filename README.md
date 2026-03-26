@@ -35,8 +35,8 @@ Grafana visualiza tanto los datos crudos individuales como las métricas agregad
 
 ```bash
 # Clonar el repositorio
-git clone <url-del-repo>
-cd parque-eolico
+git clone https://github.com/Jon8a/IoT-Reto3-Procesamiento
+cd IoT-Reto3-Procesamiento
 
 # Levantar todo (10 generadores + concentrador + InfluxDB + Grafana)
 docker-compose up --scale generator=10

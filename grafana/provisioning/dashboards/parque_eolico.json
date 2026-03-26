@@ -463,7 +463,7 @@
       "targets": [
         {
           "datasource": "InfluxDB",
-          "query": "from(bucket: \"wind_raw\")\n  |> range(start: -15m)\n  |> filter(fn: (r) => r._measurement == \"turbine_reading\")\n  |> filter(fn: (r) => r.is_faulty == \"true\")\n  |> filter(fn: (r) => r._field == \"power_kw\")\n  |> aggregateWindow(every: 1m, fn: count)",
+          "query": "from(bucket: \"wind_raw\")\n  |> range(start: -15m)\n  |> filter(fn: (r) => r._measurement == \"turbine_reading\")\n  |> filter(fn: (r) => r.is_faulty == \"true\")\n  |> filter(fn: (r) => r._field == \"power_kw\")\n  |> group(columns: [\"error_type\"])\n  |> aggregateWindow(every: 1m, fn: count)",
           "refId": "A"
         }
       ],

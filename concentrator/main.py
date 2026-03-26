@@ -95,7 +95,15 @@ def ingest(raw: dict):
     except ValidationError as e:
         # Dato inválido → lo marcamos como faulty y lo guardamos igualmente
         print(f"[Concentrador] ⚠️  Dato inválido recibido: {e.error_count()} errores")
-        dato_dict = {**raw, "is_faulty": True, "error_type": "validacion_fallida"}
+        
+        # Aprovechamos el primer error descriptivo que lanza Pydantic
+        error_msg = e.errors()[0]["msg"] if e.errors() else "validacion_fallida"
+        
+        # Si la turbina nos envía un tipo de error explícito (ej: "viento_absurdo") lo priorizamos;
+        # si no, guardamos el motivo exacto por el que Pydantic ha rechazado el dato.
+        motivo = raw.get("error_type") or error_msg
+        
+        dato_dict = {**raw, "is_faulty": True, "error_type": motivo}
 
         # Aseguramos campos mínimos para poder guardarlo
         dato_dict.setdefault("timestamp",      datetime.now(timezone.utc).isoformat())
